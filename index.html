@@ -29,7 +29,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <main>
 <style>header{margin-bottom:6px}</style>
 <style>#top{margin-bottom:14px}#top button{padding:3px 12px;font-size:13px}:root{color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}:root[data-theme=dark]{color-scheme:dark}</style>
-<div class="row" id="top"><div class="row" id="langs" role="group" aria-label="Dil / Language"><button data-l="tr">Türkçe</button><button data-l="en">English</button></div><span class="sp"></span><button id="theme"></button></div>
+<div class="row" id="top"><div class="row" id="langs" role="group" aria-label="Dil / Language"><button data-l="tr">Türkçe</button><button data-l="en">English</button></div><span class="sp"></span><button id="install" hidden data-en="⬇ Install app">⬇ Uygulamayı yükle</button><button id="theme"></button></div>
+<div class="card" id="ioshint" hidden style="margin:0 0 14px"><span data-en="On iPhone: tap Share, then Add to Home Screen.">iPhone'da: Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun.</span> <button id="ioshide" data-en="OK">Tamam</button></div>
 <header class="row">
 <h1 data-en="Typing Trainer">Klavye Antrenörü</h1><span class="sp"></span>
 <nav class="row" id="tabs">
@@ -446,6 +447,20 @@ $('#langs').onclick=e=>{if(e.target.dataset.l){setLang(e.target.dataset.l);$('#i
 try{const t=localStorage.getItem('klavye-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}
 $('#theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('klavye-tema',t)}catch(e){}themeLabel()};
 setLang(lang);
+</script>
+<script>
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('#install').hidden=false});
+addEventListener('appinstalled',()=>{$('#install').hidden=true;deferred=null});
+if(ios&&!standalone)$('#install').hidden=false;
+$('#install').onclick=async()=>{
+  if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('#install').hidden=true}
+  else if(ios)$('#ioshint').hidden=false;
+};
+$('#ioshide').onclick=()=>$('#ioshint').hidden=true;
+applyLang();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>
 </body>

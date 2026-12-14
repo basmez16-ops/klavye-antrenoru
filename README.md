@@ -9,6 +9,7 @@
 ![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Tauri](https://img.shields.io/badge/Tauri-24C8D8?logo=tauri&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -52,6 +53,16 @@ It is a single, dependency-free web app: no framework, no build step, no server.
 <br><sub>Light theme</sub>
 </div>
 
+## Install
+
+**As a web app (all platforms)**
+Open the [live demo](https://basmez16-ops.github.io/klavye-antrenoru/) and press **⬇ Install app** in the top bar.
+On iPhone, use Safari: **Share → Add to Home Screen**. It then works offline like a native app.
+
+**Windows desktop app**
+Download `Typing Trainer_x.x.x_x64-setup.exe` from the [latest release](https://github.com/basmez16-ops/klavye-antrenoru/releases/latest) and run it.
+The installer is not code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**.
+
 ## How it works
 
 1. **Keystroke tracking** — each key press is compared with the expected letter. Errors are only counted while the word is still correct up to that point, so one slip does not blame every following letter.
@@ -78,6 +89,8 @@ Then open <http://localhost:8000>. You can also open `index.html` directly, but 
 ├── index.html             # The whole app: markup, styles and logic
 ├── sw.js                  # Service worker for offline use
 ├── manifest.webmanifest   # PWA install settings
+├── src-tauri/             # Windows desktop app (Tauri)
+├── .github/workflows/     # Builds the .exe installer on every release
 ├── icon-192.png
 ├── icon-512.png
 └── screenshots/
@@ -89,6 +102,7 @@ Then open <http://localhost:8000>. You can also open `index.html` directly, but 
 - [ ] Custom text mode
 - [ ] Punctuation and numbers
 - [ ] Daily streaks
+- [ ] macOS and Linux builds
 
 ## License
 
