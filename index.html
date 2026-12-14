@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Klavye Antrenörü</title>
+<meta name="claude:search" content="10FastFingers tarzı Türkçe ve İngilizce yazma hızı testi ve antrenörü. Kelimeleri yazarsın; uygulama hatalarını ve yavaş kaldığın tuşları kaydeder, ısı haritası, analiz ve gelişim rehberi gösterir, zayıf noktalarına göre kelime seçer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2f6fed">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1b1f27;--mute:#667085;--line:#dde1e8;--acc:#2f6fed;--ok:#178a4c;--bad:#d1363b;--hi:#e6eefe}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111318;--card:#1a1e26;--ink:#e9ecf2;--mute:#98a1b2;--line:#2c323e;--acc:#6b9bff;--ok:#46c57f;--bad:#ff6b70;--hi:#232f4a}}
+:root[data-theme=dark]{--bg:#111318;--card:#1a1e26;--ink:#e9ecf2;--mute:#98a1b2;--line:#2c323e;--acc:#6b9bff;--ok:#46c57f;--bad:#ff6b70;--hi:#232f4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}.mute{color:var(--mute);font-size:13px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<style>header{margin-bottom:6px}</style>
+<style>#top{margin-bottom:14px}#top button{padding:3px 12px;font-size:13px}:root{color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}:root[data-theme=dark]{color-scheme:dark}</style>
+<div class="row" id="top"><div class="row" id="langs" role="group" aria-label="Dil / Language"><button data-l="tr">Türkçe</button><button data-l="en">English</button></div><span class="sp"></span><button id="theme"></button></div>
+<header class="row">
+<h1 data-en="Typing Trainer">Klavye Antrenörü</h1><span class="sp"></span>
+<nav class="row" id="tabs">
+<button data-v="play" class="on" data-en="Practice">Çalış</button>
+<button data-v="map" data-en="Heatmap">Isı haritası</button>
+<button data-v="stats" data-en="Analysis">Analiz</button>
+<button data-v="guide" data-en="Guide">Rehber</button>
+</nav>
+</header>
+
+<section id="v-play">
+<style>
+#words{font-size:24px;line-height:44px;height:132px;overflow:hidden;position:relative}
+.w{display:inline-block;padding:0 6px;border-radius:6px;white-space:pre}
+.w.cur{background:var(--hi)}.w.good{color:var(--ok)}.w.wrong{color:var(--bad);text-decoration:line-through}
+.w i{font-style:normal}.w i.g{color:var(--ok)}.w i.b{color:var(--bad);text-decoration:underline}
+#inp{flex:1;min-width:180px;font:22px system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#inp.err{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+#clock{font:600 22px ui-monospace,monospace;min-width:52px;text-align:center}
+.big{display:flex;flex-wrap:wrap;gap:28px}.big b{display:block;font-size:30px;line-height:1.2}
+</style>
+<div class="card">
+<div class="row">
+<span id="modes" class="row"><button data-m="normal" class="on">Normal</button><button data-m="weak" data-en="Weak spots">Zayıf noktalarım</button><button data-m="words" data-en="Missed words">Yanlış kelimelerim</button></span>
+<span class="sp"></span>
+<span id="durs" class="row"><button data-d="30" data-en="30 s">30 sn</button><button data-d="60" class="on" data-en="60 s">60 sn</button><button data-d="120" data-en="2 min">2 dk</button></span>
+</div>
+<p class="mute" id="focus"></p>
+<div id="words" aria-live="off"></div>
+<div class="row" style="margin-top:12px">
+<input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Kelimeyi yaz" placeholder="Yazmaya başlayınca süre başlar">
+<span id="clock">60</span>
+<button id="again" data-en="Restart (Esc)">Yeniden (Esc)</button>
+</div>
+</div>
+<div class="card" id="result" hidden></div>
+</section>
+
+<section id="v-map" hidden>
+<style>
+#kb{overflow-x:auto;padding:4px 0}
+.kr{display:flex;gap:6px;margin-bottom:6px;width:max-content}
+.k{width:50px;height:50px;padding:0;font-size:18px;position:relative}
+.k small{position:absolute;bottom:2px;left:0;right:0;font-size:10px;line-height:1}
+.k.sel{outline:3px solid var(--acc)}
+</style>
+<div class="card">
+<div class="row" id="metric"><button data-k="err" class="on" data-en="Error rate">Hata oranı</button><button data-k="slow" data-en="Slowness">Yavaşlık</button><button data-k="use" data-en="Usage">Kullanım</button></div>
+<p class="mute" id="legend"></p>
+<div id="kb"></div>
+<p id="keyinfo" class="mute">Ayrıntı için bir tuşa tıkla.</p>
+</div>
+<div class="card"><h2 data-en="Fingers and hands">Parmak ve el dağılımı</h2><div id="fingers"></div></div>
+</section>
+
+<section id="v-stats" hidden>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid .card{margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--mute)}
+#chart svg{width:100%;height:auto}
+textarea{width:100%;height:80px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+</style>
+<div class="card"><h2 data-en="What to practise">Ne çalışmalısın?</h2><ul id="advice"></ul></div>
+<div class="card"><h2><span data-en="Progress (WPM)">Gelişim (WPM)</span> </h2><div id="chart"></div></div>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h2 data-en="Most missed letters">En çok hata yapılan harfler</h2><table id="t-keys"></table></div>
+<div class="card"><h2 data-en="Hard letter pairs">Zorlandığın ikililer</h2><table id="t-bi"></table></div>
+<div class="card"><h2 data-en="Confused keys">Karıştırdığın tuşlar</h2><table id="t-conf"></table></div>
+<div class="card"><h2 data-en="Misspelled words">Yanlış yazdığın kelimeler</h2><table id="t-words"></table></div>
+</div>
+<div class="card">
+<h2 data-en="Your data">Verilerin</h2>
+<p class="mute" id="store">Kayıtlar bu tarayıcıda tutuluyor.</p>
+<div class="row"><button id="exp" data-en="Copy backup">Yedeği kopyala</button><button id="imp" data-en="Restore backup">Yedekten yükle</button><button id="rst" data-en="Reset all">Tümünü sıfırla</button><span class="mute" id="msg"></span></div>
+<textarea id="box" hidden aria-label="Yedek verisi"></textarea>
+</div>
+</section>
+<section id="v-guide" hidden>
+<style>
+#v-guide li{margin-bottom:6px}#v-guide h3{font-size:14px;margin:14px 0 4px}
+</style>
+<div class="card"><h2 data-en="Your plan">Sana özel plan</h2><div id="plan"></div></div>
+<div data-lang="tr">
+<div class="card"><h2>1. Duruş ve parmak yerleşimi</h2><ul>
+<li>Sol el parmakları <b>A S D F</b>, sağ el <b>J K L Ş</b> üzerinde bekler. F ve J'deki çıkıntılar yerini bakmadan bulman için.</li>
+<li>Başparmaklar boşluk tuşunda durur. Her tuşa bastıktan sonra parmak kendi yerine döner.</li>
+<li>Hangi parmağın hangi harfe bastığını "Isı haritası" sekmesindeki parmak tablosundan bak ve ona sadık kal.</li>
+<li>Bilekleri masaya bastırma, dirsekler yaklaşık 90 derece, ekran göz hizasında olsun.</li></ul></div>
+<div class="card"><h2>2. Klavyeye bakmadan yaz</h2><ul>
+<li>En büyük sıçrama genelde buradan gelir. Gözün sadece ekranda olsun.</li>
+<li>Bakmadan duramıyorsan ellerinin üstüne ince bir bez ört.</li>
+<li>Yeni yerleşime geçince hızın ilk günlerde düşebilir. Eski alışkanlığa dönme, birkaç hafta sabret.</li></ul></div>
+<div class="card"><h2>3. Önce doğruluk, sonra hız</h2><ul>
+<li>Doğruluk %95'in altındaysa bilerek yavaşla. Hata düzeltmek, yavaş yazmaktan daha çok zaman kaybettirir.</li>
+<li>%97'nin üstüne çıktıysan kısa (30 sn) testlerde bilerek hızlan ve sınırını zorla.</li>
+<li>Sabit ritimle yaz: kolay kelimede fırlayıp zor kelimede takılmak yerine eşit aralıklarla bas.</li></ul></div>
+<div class="card"><h2>4. İleri okuma ve akıcılık</h2><ul>
+<li>Bir kelimeyi yazarken gözün sonraki kelimede olsun.</li>
+<li>Sık geçen ikilileri ve ekleri (-lar, -yor, -mak, th, ing, ion) tek hareket gibi yazmaya çalış.</li>
+<li>Takıldığın kelimeyi yavaşça, hatasız 5 kez üst üste yaz, sonra hızlandır.</li></ul></div>
+<div class="card"><h2>5. Günlük 20 dakikalık program</h2><table>
+<tr><th>Süre</th><th>Ne yapacaksın</th></tr>
+<tr><td>3 dk</td><td>Isınma: Normal mod, rahat tempo, hedef hatasız yazmak</td></tr>
+<tr><td>7 dk</td><td>Zayıf noktalarım modu</td></tr>
+<tr><td>4 dk</td><td>Yanlış kelimelerim modu</td></tr>
+<tr><td>4 dk</td><td>30 sn'lik hız denemeleri, sınırı zorla</td></tr>
+<tr><td>2 dk</td><td>Ölçüm: tek bir 60 sn Normal test, grafiğe bak</td></tr></table>
+<p class="mute">Haftada bir gün uzun çalışmaktansa her gün kısa çalışmak daha iyi sonuç verir.</p></div>
+<div class="card"><h2>6. İngilizce için</h2><ul>
+<li>Türkçe Q klavyede İngilizce yazarken "i" sağ serçe tuşudur; üst sıradaki "ı" ile karıştırma.</li>
+<li>w, q, x Türkçede az geçtiği için zayıf kalabilir; İngilizce modda bunlara dikkat et.</li>
+<li>İngilizce WPM'ini Türkçeyle kıyaslama; kelime uzunlukları ve alışkanlık farklı. Her dili kendi grafiğinde takip et.</li></ul></div>
+</div>
+<div data-lang="en" hidden>
+<div class="card"><h2>1. Posture and finger placement</h2><ul><li>Rest your left fingers on <b>A S D F</b> and your right on <b>J K L</b> and the key after L. The bumps on F and J let you find them without looking.</li><li>Thumbs stay on the space bar. After each key, the finger returns home.</li><li>Check which finger owns each letter in the table on the Heatmap tab, and stick to it.</li><li>Keep wrists off the desk, elbows at about 90 degrees, screen at eye level.</li></ul></div>
+<div class="card"><h2>2. Type without looking</h2><ul><li>This is usually the biggest jump. Keep your eyes on the screen only.</li><li>If you cannot stop peeking, cover your hands with a light cloth.</li><li>Speed may drop for the first days with new fingering. Do not go back to old habits.</li></ul></div>
+<div class="card"><h2>3. Accuracy first, then speed</h2><ul><li>Below 95% accuracy, slow down on purpose. Fixing mistakes costs more time than typing slowly.</li><li>Above 97%, push your limit in 30-second tests.</li><li>Type in an even rhythm instead of sprinting and stalling.</li></ul></div>
+<div class="card"><h2>4. Read ahead and flow</h2><ul><li>While typing one word, look at the next.</li><li>Treat common pairs and endings (th, ing, ion) as a single movement.</li><li>Type a troublesome word slowly and correctly 5 times, then speed up.</li></ul></div>
+<div class="card"><h2>5. A 20-minute daily routine</h2><table>
+<tr><th>Time</th><th>What to do</th></tr>
+<tr><td>3 min</td><td>Warm-up: Normal mode, easy pace, no mistakes</td></tr>
+<tr><td>7 min</td><td>Weak spots mode</td></tr>
+<tr><td>4 min</td><td>Missed words mode</td></tr>
+<tr><td>4 min</td><td>30-second speed runs</td></tr>
+<tr><td>2 min</td><td>Measure: one 60-second Normal test, then check the chart</td></tr></table>
+<p class="mute">A short session every day beats one long session a week.</p></div>
+</div>
+</section>
+</main>
+
+<script>
+const TR=[...new Set(`bir bu ve için ben sen o biz siz onlar ne gibi daha çok en az var yok ama fakat çünkü eğer hem ya da ile göre kadar sonra önce şimdi bugün yarın dün akşam sabah gece gündüz hafta ay yıl zaman saat dakika saniye gün ev okul iş yol şehir köy sokak cadde kapı pencere masa sandalye kitap defter kalem kağıt bilgisayar telefon ekran klavye fare oyun film müzik şarkı resim renk kırmızı mavi yeşil sarı siyah beyaz mor turuncu pembe gri anne baba kardeş abla abi dayı teyze hala amca dede nine çocuk bebek genç yaşlı kadın erkek insan arkadaş komşu öğretmen öğrenci doktor mühendis hemşire polis asker şoför usta işçi müdür patron su ekmek süt çay kahve yemek meyve sebze elma armut üzüm çilek karpuz kavun domates biber soğan patates peynir zeytin yumurta bal tuz şeker yağ un pirinç çorba salata tatlı kedi köpek kuş balık at inek koyun keçi tavuk aslan kaplan ayı kurt tilki tavşan güneş yıldız bulut yağmur kar rüzgar fırtına deniz göl nehir dağ tepe orman ağaç çiçek yaprak toprak taş kum gök hava ateş baş göz kulak burun ağız diş dil el kol ayak bacak parmak saç yüz kalp akıl ruh gelmek gitmek yapmak etmek olmak almak vermek görmek bakmak duymak bilmek istemek sevmek düşünmek konuşmak söylemek yazmak okumak çalışmak uyumak kalkmak oturmak yürümek koşmak durmak başlamak bitirmek açmak kapamak aramak bulmak kaybetmek kazanmak öğrenmek öğretmek anlamak anlatmak sormak beklemek dönmek girmek çıkmak inmek binmek taşımak tutmak bırakmak atmak çekmek itmek kırmak yapıştırmak seçmek değiştirmek geliştirmek güzel çirkin iyi kötü büyük küçük uzun kısa yeni eski hızlı yavaş kolay zor sıcak soğuk ağır hafif temiz kirli dolu boş açık kapalı yakın uzak yüksek alçak derin geniş dar kalın ince sert yumuşak doğru yanlış mutlu üzgün yorgun güçlü zayıf zengin fakir akıllı cesur sakin sessiz gürültü önemli gerekli mümkün farklı aynı başka bütün her hiç bazı birkaç şey kimse herkes nasıl neden nerede hangi kaç kim yine hâlâ henüz artık belki mutlaka özellikle genellikle bazen sık nadiren hemen birden ancak yalnız sadece bile dahi üzere rağmen karşı doğru beri boyunca arasında üstünde altında içinde dışında yanında arkasında önünde sorun çözüm soru cevap fikir düşünce duygu umut korku sevinç üzüntü merak heyecan başarı hata deneme sınav ders ödev konu bilgi bilim sanat tarih coğrafya matematik fizik kimya biyoloji edebiyat dilbilgisi geometri türev integral denklem sayı işlem sonuç hedef plan program sistem veri ağ sunucu yazılım donanım kod uygulama dosya klasör şifre internet sayfa mesaj haber gazete dergi televizyon radyo araba otobüs tren uçak gemi bisiklet durak istasyon liman havaalanı bilet yolcu seyahat tatil otel market pazar dükkan mağaza banka para fiyat ucuz pahalı alışveriş hastane eczane ilaç sağlık spor futbol basketbol yüzme koşu antrenman takım maç gol top saha seyirci yarış birinci ikinci üçüncü dünya ülke millet devlet toplum kültür gelenek bayram düğün hediye sürpriz hayat ölüm doğum gelecek geçmiş anı rüya gerçek masal hikaye roman şiir yazar oyuncu yönetmen ressam müzisyen görüş görev sorumluluk özgürlük adalet eşitlik saygı sevgi dostluk güven sabır emek çaba güç enerji ışık ses koku tat dokunma gölge ayna perde halı yastık yorgan dolap çekmece anahtar kilit çanta cüzdan gözlük şapka gömlek pantolon etek ceket ayakkabı çorap eldiven atkı mevsim ilkbahar yaz sonbahar kış ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık pazartesi salı çarşamba perşembe cuma cumartesi çağdaş değişim gelişme ilerleme öğüt ölçü örnek özet ünlü ürün üretim tüketim çevre doğa iklim sıcaklık yağış şimşek gökkuşağı yolculuk güneşli yağmurlu karlı bulutlu çalışkan üretken düzenli dikkatli sorumlu yardımsever hoşgörü ağırbaşlı jandarma jeton pijama ajanda viraj fidan vadi vicdan fener liste`.split(/\s+/).filter(Boolean))];
+const EN=[...new Set(`the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are been has had were said did may should each very more long little world own life still hand old great big high different small large next early young important few public bad same able man woman child eye place week case point government company number group problem fact find tell ask seem feel try leave call need become mean keep let begin help talk turn start show hear play run move live believe hold bring happen write provide sit stand lose pay meet include continue set learn change lead understand watch follow stop create speak read allow add spend grow open walk win offer remember love consider appear buy wait serve die send expect build stay fall cut reach kill remain home water room mother area money story month lot right study book word business issue side kind head house service friend father power hour game line end member law car city community name president team minute idea body information nothing ago lead social whether back together watch around parent face level office door health person art war history party result change morning reason research girl guy moment air teacher force education foot boy age policy process music market sense nation plan college interest death experience effect class control care field development role effort rate heart drug show leader light voice wife whole police mind finally pull return free military price less according decision explain son hope view carry town road drive arm true federal break better difference thank receive value international building action full model join season society tax director position player agree especially record pick wear paper special space ground form support event official whose matter everyone center couple site project hit base activity star table need court produce eat teach oil half situation easy cost industry figure street image itself phone either data cover quite picture clear practice piece land recent describe product doctor wall patient worker news test movie certain north personal simply third technology catch step baby computer type attention draw film republican tree source red nearly organization choose cause hair look century evidence window difficult listen soon culture billion chance brother energy period summer realize hundred available plant likely opportunity term short letter condition choice single rule daughter administration south husband floor campaign material population economy medical hospital church close thousand risk current fire future wrong involve defense anyone increase security bank myself certainly west sport board seek per subject officer private rest behavior deal performance fight throw top quickly past goal bed order author fill represent focus foreign drop blood upon agency push nature color store reduce sound note fine near movement page enter share common poor natural race concern series significant similar hot language usually response dead rise animal factor decade article shoot east save seven artist scene stock career despite central eight thus treatment beyond happy exactly protect approach lie size dog fund serious occur media ready sign thought list individual simple quality pressure accept answer resource identify left meeting determine prepare disease whatever success argue cup particularly amount ability staff recognize indicate character growth loss degree wonder attack herself region television box training pretty trade election physical lay general feeling standard bill message fail outside arrive analysis benefit sex forward lawyer present section environmental glass skill sister crime stage operator quick quiet question quarter queen quit equal square box fox mix fix next text six tax exact example zero size lazy zone prize amazing jump just join judge enjoy major object project keyboard screen mouse code server script system file folder password internet`.split(/\s+/).filter(Boolean))];
+let lang='tr';
+try{if(localStorage.getItem('klavye-dil')==='en')lang='en'}catch(e){}
+let WORDS=lang==='en'?EN:TR;
+const L=(tr,en)=>lang==='en'?en:tr,P=n=>L('%'+n,n+'%');
+let storeKind=0;
+function renderStore(){$('#store').textContent=[L('Kayıtlar bu tarayıcıda tutuluyor.','Your records are kept in this browser.'),L('Kayıtlar hesabına özel olarak saklanıyor.','Your records are saved privately to your account.'),L('Buluta kayıt yapılamadı; veriler şimdilik bu tarayıcıda.','Cloud save failed; data is in this browser for now.')][storeKind]}
+const langHist=()=>S.hist.filter(h=>(h.l||'tr')===lang),missed=()=>Object.keys(S.words).filter(w=>WORDS.includes(w));
+const ROWS=['qwertyuıopğü','asdfghjklşi','zxcvbnmöç'];
+const FINGERS=[['Sol serçe','Left pinky','qaz'],['Sol yüzük','Left ring','wsx'],['Sol orta','Left middle','edc'],['Sol işaret','Left index','rfvtgb'],['Sağ işaret','Right index','yhnujm'],['Sağ orta','Right middle','ıkö'],['Sağ yüzük','Right ring','olç'],['Sağ serçe','Right pinky','pğüşi']];
+const KEY='klavye-antrenoru-v1';
+const fresh=(gen=0)=>({gen,tests:0,updated:0,keys:{},bi:{},conf:{},words:{},hist:[]});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const valid=d=>d&&typeof d.keys==='object'&&typeof d.bi==='object'&&Array.isArray(d.hist)&&typeof d.words==='object'&&typeof d.conf==='object';
+
+let S=fresh(),docRef=null,writing=false,dirty=false;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))S=d}catch(e){}
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  push();
+}
+async function push(){
+  if(!docRef)return;
+  if(writing){dirty=true;return}
+  writing=true;
+  try{await docRef.set({json:JSON.stringify(S)})}catch(e){storeKind=2;renderStore()}
+  writing=false;
+  if(dirty){dirty=false;push()}
+}
+const newer=(a,b)=>a.gen!==b.gen?a.gen>b.gen:a.tests!==b.tests?a.tests>b.tests:a.updated>b.updated;
+(async()=>{
+  try{
+    if(!window.claude)return;
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user)return;
+    const ref=db.doc('data/users/'+await user.id());
+    const snap=await ref.get();
+    if(snap.exists){const d=JSON.parse(snap.data().json);if(valid(d)&&newer(d,S))S=d}
+    docRef=ref;
+    storeKind=1;renderStore();
+    if(S.tests)push();
+    renderViews();if(!running&&!started)reset();
+  }catch(e){}
+})();
+
+/* ---------- puanlama ---------- */
+const stat=(o,k)=>o[k]||(o[k]={n:0,e:0,t:0,c:0});
+const avgTime=o=>o.c?o.t/o.c:0;
+function globalTime(){let t=0,c=0;for(const k in S.keys){t+=S.keys[k].t;c+=S.keys[k].c}return c?t/c:0}
+function weakness(s,g){
+  if(!s||s.n<3)return 0;
+  const err=(s.e)/(s.n+10);
+  const slow=g&&s.c>=2?Math.max(0,avgTime(s)/g-1):0;
+  return err*8+slow;
+}
+const ranked=(o,min)=>{const g=globalTime();return Object.entries(o).filter(([,s])=>s.n>=min).map(([k,s])=>({k,s,w:weakness(s,g)})).sort((a,b)=>b.w-a.w)};
+function wordScore(w,g){
+  let t=0;
+  for(let i=0;i<w.length;i++){t+=weakness(S.keys[w[i]],g);if(i)t+=weakness(S.bi[w[i-1]+w[i]],g)*1.5}
+  return t/w.length+(S.words[w]||0)*.5;
+}
+
+/* ---------- test ---------- */
+let mode='normal',dur=60,list=[],idx=0,prev='',lastT=0,started=0,running=false,done=false,timer=null,R;
+function makeList(){
+  const g=globalTime();let pool=WORDS,weights=null;
+  if(mode==='weak'){weights=WORDS.map(w=>.02+Math.pow(wordScore(w,g),3))}
+  if(mode==='words'){const m=missed();if(m.length)pool=m}
+  const total=weights?weights.reduce((a,b)=>a+b,0):0,out=[];
+  while(out.length<400){
+    let w;
+    if(weights&&Math.random()<.75){let r=Math.random()*total,i=0;while(r>weights[i]&&i<weights.length-1)r-=weights[i++];w=WORDS[i]}
+    else w=pool[Math.random()*pool.length|0];
+    if(pool.length<3||!out.slice(-2).includes(w))out.push(w);
+  }
+  return out;
+}
+function focusText(){
+  if(mode==='normal')return L('Rastgele Türkçe kelimeler. Her tuşun analiz için kaydediliyor.','Random English words. Every key is recorded for analysis.');
+  if(mode==='words')return missed().length?L('Daha önce yanlış yazdığın kelimeler. Doğru yazdıkça listeden düşer.','Words you have misspelled. Type them correctly and they drop off.'):L('Henüz yanlış kelime yok, şimdilik rastgele geliyor.','No missed words yet, so these are random.');
+  const k=ranked(S.keys,5).filter(x=>x.w>0).slice(0,4).map(x=>x.k),b=ranked(S.bi,4).filter(x=>x.w>0).slice(0,4).map(x=>x.k);
+  return k.length?L('Odak harfler: ','Focus letters: ')+k.join(', ')+(b.length?L(' · Odak ikililer: ',' · Focus pairs: ')+b.join(', '):''):L('Yeterli veri yok. Önce birkaç normal test çöz.','Not enough data yet. Do a few normal tests first.');
+}
+function reset(){
+  clearInterval(timer);
+  if(started&&!done)save();
+  list=makeList();idx=0;prev='';started=0;running=false;done=false;
+  R={chars:0,good:0,bad:0,strokes:0,okStrokes:0,miss:[]};
+  $('#words').innerHTML=list.map(w=>`<span class="w">${esc(w)}</span>`).join(' ');
+  $('#words').scrollTop=0;mark();
+  $('#inp').value='';$('#inp').disabled=false;$('#inp').className='';
+  $('#clock').textContent=dur;$('#focus').textContent=focusText();$('#result').hidden=true;
+}
+const spans=()=>$$('#words .w');
+function mark(){const el=spans()[idx];el.classList.add('cur');$('#words').scrollTop=Math.max(0,el.offsetTop-44)}
+function paint(v){
+  const w=list[idx],el=spans()[idx];
+  el.innerHTML=[...w].map((c,i)=>i<v.length?`<i class="${v[i]===c?'g':'b'}">${esc(c)}</i>`:esc(c)).join('');
+  $('#inp').className=w.startsWith(v)?'':'err';
+}
+function tick(){
+  const left=Math.max(0,dur-(performance.now()-started)/1000);
+  $('#clock').textContent=Math.ceil(left);
+  if(left<=0)finish();
+}
+function onInput(){
+  if(done)return;
+  const inp=$('#inp');let v=inp.value.replace(/^\s+/,'');
+  if(!v&&!prev){inp.value='';return}
+  const now=performance.now();
+  if(!started){started=now;running=true;timer=setInterval(tick,100)}
+  if(now-started>=dur*1000){finish();return}
+  const space=/\s/.test(v);if(space)v=v.split(/\s/)[0];
+  const w=list[idx];
+  if(v.length>prev.length&&v.startsWith(prev)){
+    for(let i=prev.length;i<v.length;i++){
+      const ok=v[i]===w[i];R.strokes++;if(ok)R.okStrokes++;
+      /* yalnızca buraya kadarı doğruysa say: tek bir kayma sonraki harfleri suçlamasın */
+      if(i<w.length&&v.slice(0,i)===w.slice(0,i)){
+        const k=stat(S.keys,w[i]),b=i?stat(S.bi,w[i-1]+w[i]):null;
+        k.n++;if(b)b.n++;
+        if(!ok){k.e++;if(b)b.e++;const p=w[i]+'>'+v[i];S.conf[p]=(S.conf[p]||0)+1}
+        else if(i&&v.length===prev.length+1){const dt=now-lastT;if(dt<2000){k.t+=dt;k.c++;b.t+=dt;b.c++}}
+      }
+    }
+  }
+  if(v.length!==prev.length)lastT=now;
+  prev=v;
+  if(space){submit(v);return}
+  paint(v);
+}
+function submit(v){
+  const w=list[idx],el=spans()[idx],ok=v===w;
+  R.strokes++;
+  if(ok){R.okStrokes++;R.good++;R.chars+=w.length+1;if(S.words[w]){S.words[w]-=1;if(S.words[w]<=0)delete S.words[w]}}
+  else{
+    R.bad++;R.miss.push([w,v]);S.words[w]=Math.min(5,(S.words[w]||0)+2);
+    if(v.length<w.length&&w.startsWith(v)){const k=stat(S.keys,w[v.length]);k.n++;k.e++}
+  }
+  el.textContent=w;el.className='w '+(ok?'good':'wrong');
+  idx++;prev='';$('#inp').value='';$('#inp').className='';
+  if(idx>=list.length){finish();return}
+  mark();
+}
+function finish(){
+  if(done)return;
+  done=true;running=false;clearInterval(timer);$('#inp').disabled=true;$('#clock').textContent=0;
+  const mins=Math.min(dur,(performance.now()-started)/1000)/60;
+  const wpm=Math.round(R.chars/5/mins),acc=R.strokes?Math.round(R.okStrokes/R.strokes*100):0;
+  const last=langHist().filter(h=>h.d===dur&&h.m===mode).slice(-1)[0];
+  const best=Math.max(0,...langHist().filter(h=>h.d===dur&&h.m===mode).map(h=>h.w));
+  if(R.good+R.bad){
+    S.tests++;S.hist.push({at:Date.now(),w:wpm,a:acc,d:dur,m:mode,l:lang});S.hist=S.hist.slice(-300);
+    /* eski veriler yavaşça ağırlığını kaybeder, gelişim haritaya yansır */
+    for(const o of [S.keys,S.bi])for(const k in o){const s=o[k];s.n*=.97;s.e*=.97;s.t*=.97;s.c*=.97}
+    save();
+  }
+  const box=$('#result');box.hidden=false;
+  box.innerHTML=`<div class="big"><div><b>${wpm}</b>WPM</div><div><b>${P(acc)}</b>${L('doğruluk','accuracy')}</div><div><b style="color:var(--ok)">${R.good}</b>${L('doğru','correct')}</div><div><b style="color:var(--bad)">${R.bad}</b>${L('yanlış','wrong')}</div></div>
+  <p class="mute">${last?L(`Önceki: ${last.w} WPM · Bu modda en iyin: ${Math.max(best,wpm)} WPM`,`Previous: ${last.w} WPM · Best in this mode: ${Math.max(best,wpm)} WPM`):L('Bu modda ilk testin.','Your first test in this mode.')}${R.miss.length?'<br>'+L('Yanlışlar: ','Mistakes: ')+R.miss.slice(0,15).map(([w,v])=>`${esc(w)} → ${esc(v)}`).join(', '):''}</p>
+  <div class="row"><button id="r1" class="on">${L('Tekrar (Esc)','Again (Esc)')}</button><button id="r2">${L('Zayıf noktalarıma çalış','Practise my weak spots')}</button></div>`;
+  $('#r1').onclick=()=>{reset();$('#inp').focus()};
+  $('#r2').onclick=()=>{setMode('weak');$('#inp').focus()};
+}
+function applyLang(){
+  document.documentElement.lang=lang;
+  $$('[data-en]').forEach(el=>{if(el.dataset.tr===undefined)el.dataset.tr=el.textContent;el.textContent=L(el.dataset.tr,el.dataset.en)});
+  $$('[data-lang]').forEach(el=>el.hidden=el.dataset.lang!==lang);
+  $('#inp').placeholder=L('Yazmaya başlayınca süre başlar','The timer starts when you type');
+  $('#inp').setAttribute('aria-label',L('Kelimeyi yaz','Type the word'));
+  document.title=L('Klavye Antrenörü','Typing Trainer');
+  $('#msg').textContent='';renderStore();themeLabel();
+}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function themeLabel(){$('#theme').textContent=isDark()?'☀ '+L('Açık tema','Light'):'☾ '+L('Koyu tema','Dark')}
+function setLang(l){
+  if(started&&!done)save();started=0;
+  lang=l;WORDS=l==='en'?EN:TR;try{localStorage.setItem('klavye-dil',l)}catch(e){}
+  $$('#langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));applyLang();reset();renderViews();
+}
+function setMode(m){mode=m;$$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));reset()}
+
+/* ---------- ısı haritası ve analiz ---------- */
+let metric='err',sel=null;
+const pct=s=>s&&s.n?s.e/s.n*100:0;
+function renderMap(){
+  const g=globalTime();
+  const val=k=>{const s=S.keys[k];if(!s||s.n<1)return null;return metric==='err'?pct(s):metric==='slow'?(s.c?avgTime(s):null):s.n};
+  const all=[...ROWS.join('')].map(val).filter(v=>v!==null),max=Math.max(...all,0),min=metric==='slow'&&all.length?Math.min(...all):0;
+  $('#legend').textContent=metric==='err'?L('Koyu kırmızı: en çok hata yaptığın tuş. Sayılar hata yüzdesi.','Darker red: more mistakes. Numbers are error percentages.'):metric==='slow'?L('Koyu kırmızı: en geç bastığın tuş. Sayılar milisaniye.','Darker red: slower key. Numbers are milliseconds.'):L('Koyu: en sık bastığın tuş.','Darker: used more often.');
+  if(!sel)$('#keyinfo').textContent=L('Ayrıntı için bir tuşa tıkla.','Click a key for details.');
+  const color=metric==='use'?'var(--acc)':'var(--bad)';
+  $('#kb').innerHTML=ROWS.map((r,i)=>`<div class="kr" style="padding-left:${i*22}px">`+[...r].map(k=>{
+    const v=val(k),a=v===null||max===min?0:(v-min)/(max-min);
+    return `<button class="k${sel===k?' sel':''}" data-key="${k}" style="background:color-mix(in srgb,${color} ${Math.round(a*85)}%,var(--card))">${k}<small>${v===null?'':Math.round(v)}</small></button>`}).join('')+'</div>').join('');
+  if(sel){
+    const s=S.keys[sel],c=Object.entries(S.conf).filter(([p])=>p[0]===sel).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    $('#keyinfo').textContent=s?`"${sel}": ${L('hata','errors')} ${P(pct(s).toFixed(1))}, ${L('ortalama','average')} ${s.c?Math.round(avgTime(s))+' ms':'—'}${g&&s.c?` (${L('genel','overall')} ${Math.round(g)} ms)`:''}${c.length?L('. Yerine bastıkların: ','. Typed instead: ')+c.map(([p,n])=>`${p.slice(2)} (${n})`).join(', '):''}`:L(`"${sel}" için henüz veri yok.`,`No data for "${sel}" yet.`);
+  }
+  $('#fingers').innerHTML=`<table><tr><th>${L('Parmak','Finger')}</th><th>${L('Hata','Errors')}</th><th>${L('Ortalama süre','Average time')}</th></tr>`+FINGERS.map(([tn,en,ks])=>{
+    let n=0,e=0,t=0,c=0;for(const k of ks){const s=S.keys[k];if(s){n+=s.n;e+=s.e;t+=s.t;c+=s.c}}
+    return `<tr><td>${L(tn,en)} <span class="mute">${[...ks].join(' ')}</span></td><td>${n?P((e/n*100).toFixed(1)):'—'}</td><td>${c?Math.round(t/c)+' ms':'—'}</td></tr>`}).join('')+'</table>';
+}
+function table(id,head,rows){$(id).innerHTML=rows.length?`<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`+rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td class="mute">${L('Henüz veri yok.','No data yet.')}</td></tr>`}
+function renderStats(){
+  const keys=ranked(S.keys,5),bi=ranked(S.bi,4).filter(x=>x.w>0),g=globalTime();
+  const row=x=>[x.k,P(pct(x.s).toFixed(0)),x.s.c?Math.round(avgTime(x.s))+' ms':'—'];
+  table('#t-keys',[L('Harf','Letter'),L('Hata','Errors'),L('Süre','Time')],[...keys].filter(x=>x.s.e>0).sort((a,b)=>pct(b.s)-pct(a.s)).slice(0,8).map(row));
+  table('#t-bi',[L('İkili','Pair'),L('Hata','Errors'),L('Süre','Time')],bi.slice(0,8).map(row));
+  const conf=Object.entries(S.conf).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  table('#t-conf',[L('Olması gereken','Expected'),L('Bastığın','Typed'),L('Kez','Times')],conf.map(([p,n])=>[p[0],p.slice(2),n]));
+  table('#t-words',[L('Kelime','Word'),L('Ağırlık','Weight')],Object.entries(S.words).filter(([w])=>WORDS.includes(w)).sort((a,b)=>b[1]-a[1]).slice(0,10));
+  const tips=[];
+  const recent=langHist().slice(-10);
+  if(recent.length){
+    const acc=recent.reduce((a,h)=>a+h.a,0)/recent.length;
+    const r=Math.round(acc);
+    tips.push(acc<94?L(`Son testlerde doğruluğun %${r}. Önce doğruluğu %95 üstüne çıkar; biraz yavaşla, hız arkasından gelir.`,`Recent accuracy is ${r}%. Get above 95% first; slow down a little and speed will follow.`):L(`Doğruluğun iyi (%${r}). Artık tempoyu zorlayabilirsin.`,`Your accuracy is good (${r}%). You can push the pace now.`));
+    const e=keys.filter(x=>x.s.e>0).slice(0,3).map(x=>x.k).join(', ');if(e)tips.push(L(`En zayıf harflerin: ${e}. "Zayıf noktalarım" modu bunlara ağırlık veriyor.`,`Weakest letters: ${e}. "Weak spots" mode gives them more weight.`));
+    const slow=keys.filter(x=>x.s.c>=3&&avgTime(x.s)>g*1.25).slice(0,4).map(x=>x.k).join(', ');if(slow)tips.push(L(`Belirgin şekilde yavaş kaldığın tuşlar: ${slow}.`,`Noticeably slow keys: ${slow}.`));
+    if(bi.length){const x=bi.slice(0,4).map(x=>x.k).join(', ');tips.push(L(`Takıldığın geçişler: ${x}.`,`Transitions you stumble on: ${x}.`))}
+    if(missed().length>=5)tips.push(L('Biriken yanlış kelimelerin var; "Yanlış kelimelerim" modunda temizle.','Missed words are piling up; clear them in "Missed words" mode.'));
+  }else tips.push(L('Önce 3-4 normal test çöz, analiz ondan sonra anlamlı olur.','Do 3-4 normal tests first; the analysis gets useful after that.'));
+  $('#advice').innerHTML=tips.map(t=>`<li>${esc(t)}</li>`).join('');
+  const h=langHist().slice(-50);
+  if(h.length<2){$('#chart').innerHTML=`<p class="mute">${L('Grafik için en az 2 test gerekli.','The chart needs at least 2 tests.')}</p>`;return}
+  const top=Math.ceil((Math.max(...h.map(x=>x.w))+10)/10)*10,X=i=>36+i*(590/(h.length-1)),Y=v=>10+160*(1-v/top);
+  $('#chart').innerHTML=`<svg viewBox="0 0 640 180" role="img" aria-label="WPM">${[0,.5,1].map(f=>`<line x1="36" x2="626" y1="${Y(top*f)}" y2="${Y(top*f)}" stroke="var(--line)"/><text x="4" y="${Y(top*f)+4}" font-size="11" fill="var(--mute)">${Math.round(top*f)}</text>`).join('')}<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${h.map((x,i)=>X(i)+','+Y(x.w)).join(' ')}"/>${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.w)}" r="3.5" fill="var(--acc)"><title>${x.w} WPM, ${P(x.a)}, ${x.d} s</title></circle>`).join('')}</svg>`;
+}
+function renderPlan(){
+  const h=langHist().slice(-10);
+  if(!h.length){$('#plan').innerHTML=`<p>${L('Türkçe için henüz test yok. 60 saniyelik 3 Normal test çöz, plan burada oluşsun.','No English tests yet. Do three 60-second Normal tests and your plan will appear here.')}</p>`;return}
+  const w=Math.round(h.reduce((a,x)=>a+x.w,0)/h.length),a=Math.round(h.reduce((t,x)=>t+x.a,0)/h.length);
+  const [level,goal,focus]=w<25?[L('Başlangıç','Beginner'),30,[L('Parmak yerleşimini oturt: her harfi doğru parmakla bas.','Lock in finger placement: each letter with the right finger.'),L('Klavyeye bakmayı bırak, hız için acele etme.','Stop looking at the keyboard; do not rush.')]]
+    :w<45?[L('Gelişen','Improving'),50,[L('Bakmadan yazmayı tamamen oturt.','Make touch typing fully automatic.'),L('Zayıf harflerini her gün "Zayıf noktalarım" modunda çalış.','Train weak letters daily in "Weak spots" mode.')]]
+    :w<65?[L('Orta','Intermediate'),70,[L('İleri okumaya odaklan: gözün bir kelime önde olsun.','Focus on reading one word ahead.'),L('Yavaş ikililerini temizle, ritmini sabitle.','Fix slow letter pairs and keep an even rhythm.')]]
+    :[L('İleri','Advanced'),w+10,[L('30 sn testlerde bilerek sınırını aş, sonra 60 sn ile pekiştir.','Push past your limit in 30 s tests, then consolidate at 60 s.'),L('2 dakikalık testlerle dayanıklılık çalış.','Build stamina with 2-minute tests.')]];
+  const next=Math.min(goal,Math.ceil((w+8)/5)*5);
+  const items=[L(`<b>Seviyen:</b> ${level}. Son ${h.length} testte ortalama ${w} WPM, %${a} doğruluk.`,`<b>Level:</b> ${level}. Last ${h.length} test(s): ${w} WPM, ${a}% accuracy on average.`),
+    L(`<b>Sıradaki hedef:</b> ${next} WPM, en az %95 doğrulukla.`,`<b>Next goal:</b> ${next} WPM at 95% accuracy or better.`),
+    a<95?L('<b>Öncelik doğruluk:</b> temponu biraz düşür, %95 üstünü art arda 3 testte tuttur.','<b>Priority, accuracy:</b> ease off and hit 95% in 3 tests in a row.'):L('<b>Öncelik hız:</b> doğruluğun yeterli, tempoyu artır.','<b>Priority, speed:</b> your accuracy is enough, raise the pace.'),...focus];
+  const g=globalTime(),home={};
+  FINGERS.forEach(([n,en,ks])=>[...ks].forEach(k=>home[k]=L(n+' parmak',en)));
+  const weak=ranked(S.keys,5).filter(x=>x.w>0&&home[x.k]).slice(0,5).map(x=>`<li><b>${esc(x.k)}</b> (${home[x.k]}): ${L('hata','errors')} ${P(Math.round(pct(x.s)))}${x.s.c&&g?`, ${Math.round(avgTime(x.s))} ms (${L('genel','overall')} ${Math.round(g)} ms)`:''}. ${pct(x.s)>=5?L('Yavaşça, doğru parmakla bas.','Slow down and use the right finger.'):L('Doğru basıyorsun ama geç; bu harfte hızlan.','Accurate but late; speed up on this letter.')}</li>`);
+  const bi=ranked(S.bi,4).filter(x=>x.w>0).slice(0,5).map(x=>x.k).join(', ');
+  $('#plan').innerHTML=`<ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul>${weak.length?`<h3>${L('Zayıf tuşların','Your weak keys')}</h3><ul>${weak.join('')}</ul>`:''}${bi?`<h3>${L('Takıldığın geçişler','Pairs you stumble on')}</h3><p>${esc(bi)}. ${L('Bu geçişleri içeren kelimeleri önce yavaş ve hatasız, sonra hızlı yaz.','Type words containing them slowly and cleanly first, then fast.')}</p>`:''}`;
+}
+function renderViews(){renderMap();renderStats();renderPlan()}
+
+/* ---------- olaylar ---------- */
+$('#inp').addEventListener('input',onInput);
+$('#inp').addEventListener('paste',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#v-play').hidden){reset();$('#inp').focus()}});
+$('#again').onclick=()=>{reset();$('#inp').focus()};
+$('#modes').onclick=e=>{if(e.target.dataset.m){setMode(e.target.dataset.m);$('#inp').focus()}};
+$('#durs').onclick=e=>{if(!e.target.dataset.d)return;dur=+e.target.dataset.d;$$('#durs button').forEach(b=>b.classList.toggle('on',b===e.target));reset();$('#inp').focus()};
+$('#tabs').onclick=e=>{
+  const v=e.target.dataset.v;if(!v)return;
+  if(running)reset();
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
+  for(const n of ['play','map','stats','guide'])$('#v-'+n).hidden=n!==v;
+  renderViews();if(v==='play')$('#focus').textContent=focusText();
+};
+$('#metric').onclick=e=>{if(!e.target.dataset.k)return;metric=e.target.dataset.k;$$('#metric button').forEach(b=>b.classList.toggle('on',b===e.target));renderMap()};
+$('#kb').onclick=e=>{const b=e.target.closest('[data-key]');if(b){sel=b.dataset.key;renderMap()}};
+$('#exp').onclick=async()=>{const t=JSON.stringify(S),box=$('#box');try{await navigator.clipboard.writeText(t);$('#msg').textContent=L('Kopyalandı.','Copied.')}catch(e){box.hidden=false;box.value=t;box.select();$('#msg').textContent=L('Metni seçip kopyala.','Select the text and copy it.')}};
+$('#imp').onclick=()=>{
+  const box=$('#box');
+  if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();$('#msg').textContent=L('Yedeği kutuya yapıştır, tekrar bas.','Paste the backup in the box, then press again.');return}
+  try{const d=JSON.parse(box.value);if(!valid(d))throw 0;d.gen=S.gen+1;d.tests=+d.tests||0;S=d;save();renderViews();box.hidden=true;$('#msg').textContent=L('Yüklendi.','Restored.')}catch(e){$('#msg').textContent=L('Bu metin geçerli bir yedek değil.','That is not a valid backup.')}
+};
+let armed=false;
+$('#rst').onclick=()=>{
+  if(!armed){armed=true;$('#rst').textContent=L('Emin misin? Tekrar bas','Sure? Press again');setTimeout(()=>{armed=false;$('#rst').textContent=L('Tümünü sıfırla','Reset all')},4000);return}
+  armed=false;$('#rst').textContent=L('Tümünü sıfırla','Reset all');S=fresh(S.gen+1);started=0;save();reset();renderViews();$('#msg').textContent=L('Sıfırlandı.','Reset done.');
+};
+$('#langs').onclick=e=>{if(e.target.dataset.l){setLang(e.target.dataset.l);$('#inp').focus()}};
+try{const t=localStorage.getItem('klavye-tema');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('#theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('klavye-tema',t)}catch(e){}themeLabel()};
+setLang(lang);
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
