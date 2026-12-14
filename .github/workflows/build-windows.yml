@@ -1,0 +1,49 @@
+name: Build Windows app
+
+# Runs when you publish a release, or manually from the Actions tab.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the installer to
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Copy web files into dist
+        shell: bash
+        run: mkdir -p dist && cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png dist/
+
+      - name: Generate app icons
+        run: npx tauri icon icon-512.png
+
+      - name: Build and upload installer
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event.release.tag_name || inputs.tag }}
+          releaseName: Typing Trainer ${{ github.event.release.tag_name || inputs.tag }}
