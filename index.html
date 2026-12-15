@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Klavye Antrenörü</title>
-<meta name="claude:search" content="10FastFingers tarzı Türkçe ve İngilizce yazma hızı testi ve antrenörü. Kelimeleri yazarsın; uygulama hatalarını ve yavaş kaldığın tuşları kaydeder, ısı haritası, analiz ve gelişim rehberi gösterir, zayıf noktalarına göre kelime seçer.">
+<meta name="description" content="Adaptive Turkish and English typing trainer with key heatmaps, weakness analysis and offline support.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -197,20 +197,6 @@ async function push(){
   if(dirty){dirty=false;push()}
 }
 const newer=(a,b)=>a.gen!==b.gen?a.gen>b.gen:a.tests!==b.tests?a.tests>b.tests:a.updated>b.updated;
-(async()=>{
-  try{
-    if(!window.claude)return;
-    const db=await claude.use('db'),user=await claude.use('user');
-    if(!db||!user)return;
-    const ref=db.doc('data/users/'+await user.id());
-    const snap=await ref.get();
-    if(snap.exists){const d=JSON.parse(snap.data().json);if(valid(d)&&newer(d,S))S=d}
-    docRef=ref;
-    storeKind=1;renderStore();
-    if(S.tests)push();
-    renderViews();if(!running&&!started)reset();
-  }catch(e){}
-})();
 
 /* ---------- puanlama ---------- */
 const stat=(o,k)=>o[k]||(o[k]={n:0,e:0,t:0,c:0});
